@@ -209,5 +209,3 @@ tr.ovr td{background:#fdeaea;color:#b3261e}
 .kpi.ovk{cursor:help;outline:1px dashed #b3261e}
 .kpi.ovk:after{content:"Hover to see which items";display:block;font-size:11px;color:var(--mute);margin-top:2px}
 @media print{.kpi.ovk:after{display:none}}
-
-#txMulti table{width:100%;border-collapse:collapse}#txMulti th,#txMulti td{padding:5px 8px;border-bottom:1px solid var(--line);font-size:13px;text-align:left}#txMulti td.n,#txMulti th.n{text-align:right}#txMulti input{width:90px;text-align:right}#txMulti tfoot td{font-weight:700}
