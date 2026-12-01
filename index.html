@@ -1,283 +1,33 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tourism Office Records Management System</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<link rel="stylesheet" href="css/style.css?v=r9">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tourism Inventory and Calendar of Activities</title>
+
+  <!-- External libraries (from the internet) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <!-- Firebase SDKs (Compat version) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Styles -->
+  <link rel="stylesheet" href="styles.css?v=20261201d" />
 </head>
 <body>
-<div id="login"><form id="loginForm" class="card" autocomplete="on">
- <img src="images/PGOM_Logo.jpg" alt="Official Seal"><small>Provincial Tourism Office</small>
- <h2>Tourism Office Records Management System</h2><p class="lgnote">Sign in to continue</p>
- <label for="lgEmail">Email</label><input id="lgEmail" type="email" autocomplete="username" required>
- <label for="lgPw">Password</label><div class="pwrow"><input id="lgPw" type="password" autocomplete="current-password" required><button type="button" id="lgShow">Show</button></div>
- <button class="p" id="lgBtn" type="submit">Sign in</button><div class="err" id="lgErr" role="alert"></div>
- <a href="#" id="lgForgot">Forgot password?</a>
- <p class="lgnote">Admin accounts have full control. All other accounts are view-only.</p></form></div>
-<header class="top">
- <img class="seal" src="images/PGOM_Logo.jpg" alt="Official Seal">
- <div class="ttl"><small>Provincial Tourism Office</small><h1>Tourism Office Records Management System</h1>
- <p>Work Financial Plan, Office Budget &amp; Records Monitoring Portal developed by <b>RYAN R. TAJONERA</b>, Tourism Operations Officer II</p></div>
- <div class="yr"><label for="year">Year</label><select id="year"></select></div>
- <div id="cloud">☁ Connecting…</div>
- <button class="p" id="saveCloud" type="button">☁ Save to Cloud</button>
- <div id="bk" class="noprint" style="position:fixed;left:10px;bottom:10px;z-index:50;display:flex;gap:6px"><button id="bkDown" type="button">⬇ Quick Backup</button><button id="bkUp" type="button">⬆ Restore</button><input id="bkFile" type="file" accept=".json" style="display:none"></div>
- <div class="chip" id="whoChip"></div>
- <button type="button" id="signOut">⎋ Sign out</button>
-</header>
-<div class="shell">
-<nav class="tabs" role="tablist">
- <h6>MAIN NAVIGATION</h6>
- <button role="tab" id="tabBtnWF" aria-selected="false">📋 Work Financial Plan (Lump-sum)</button>
- <button role="tab" id="tabBtnIT" aria-selected="false">📦 Items (Description)</button>
- <button role="tab" id="tabBtnOB" aria-selected="true">🧾 Office Budget (Itemized)</button>
- <button role="tab" id="tabBtnAN" aria-selected="false">🎯 Office Annual Budget</button>
- <button role="tab" id="tabBtnNT" aria-selected="false">📝 Notes</button>
- <h6>ANALYTICS &amp; REPORTS</h6>
- <button role="tab" id="tabBtnBM" aria-selected="false">📊 Budget Monitoring</button>
- <button role="tab" id="tabBtnAL" aria-selected="false">⚖️ WFP vs Actual</button>
-</nav>
-<main>
-<div class="lhead"><img src="images/PGOM_Logo.jpg" alt="Official Seal"><div><div class="a">Republic of the Philippines</div><div class="b">PROVINCIAL GOVERNMENT OF OCCIDENTAL MINDORO</div><div class="c">Provincial Tourism, Culture and Arts Division</div><div class="d">Planning Development, Data Banking and Administrative Section</div></div></div>
-
-<section class="card noprint">
- <h2>Report details</h2>
- <div class="meta">
-  <div><label for="mOffice">Office / Division</label><input id="mOffice" placeholder="e.g. Provincial Tourism, Culture and Arts Division"></div>
-  <div><label for="mBy">Prepared by</label><input id="mBy"></div>
-  <div><label for="mApp">Approved by</label><input id="mApp"></div>
- </div>
-</section>
-
-<!-- ============ ITEMS (DESCRIPTION) ============ -->
-<div id="tabIT" class="hidden">
-<section class="card entry">
- <div class="bar" style="margin-bottom:6px"><h2 id="itTitle" style="margin:0">Add item description</h2><button type="button" id="itBulk">Paste many from Excel</button></div>
- <p class="fsum" style="margin-top:0">List each item description once for the selected year, with its Stock No., Unit, Unit Price and Mode of Procurement. In Office Budget, choosing a Description fills in these details automatically, including the Mode of Procurement. If you change a Unit Price here, every Office Budget line using that item is recomputed. Each year has its own separate list.</p>
- <div class="grid">
-  <div class="c4"><label for="itDesc">Description</label><input id="itDesc" autocomplete="off"></div>
-  <div class="c2"><label for="itStock">Stock No.</label><input id="itStock" autocomplete="off" placeholder="N/A or type"></div>
-  <div class="c2"><label for="itUnit">Unit</label><input id="itUnit" list="units" autocomplete="off" placeholder="pc, box, ream…"></div>
-  <div class="c2"><label for="itPrice">Unit Price</label><input id="itPrice" type="number" min="0" step="0.01"></div>
-  <div class="c2"><label for="itMode">Mode of Procurement</label><input id="itMode" list="modeList" autocomplete="off" placeholder="Procurement / Non-Procurement"></div>
- </div>
- <div class="info" id="itInfo"></div>
- <div class="err" id="itErr" role="alert"></div>
- <div class="btns"><button class="p" id="itSave" type="button">Add item</button><button id="itCancel" type="button" class="hidden">Cancel edit</button></div>
-</section>
-<section class="card">
- <div class="bar noprint"><h2 style="margin:0">Items list</h2><div class="btns" style="margin:0"><input id="itSearch" placeholder="Search description or edit reasons…" style="width:240px"><button id="itCopy" type="button" class="entry">Copy from another year</button></div></div>
- <div class="fsum" id="itSum"></div>
- <div class="wrap"><table class="dt"><thead><tr><th>Description</th><th>Stock No.</th><th>Unit</th><th>Unit Price</th><th>Mode of Procurement</th><th>Used in Office Budget</th><th class="act">Actions</th></tr></thead><tbody id="itBody"></tbody></table></div>
-</section>
-</div>
-
-<!-- ============ OFFICE BUDGET ============ -->
-<div id="tabOB">
-<section class="card entry">
- <div class="bar" style="margin-bottom:6px"><h2 id="formTitle" style="margin:0">Add item</h2><button type="button" id="entryToggle">Hide form</button></div>
- <div id="entryBody">
- <div class="grid">
-  <div class="c3"><label for="aip">AIP Code <span style="font-weight:400">(from WFP)</span></label><select id="aip"></select></div>
-  <div class="c9"><label for="act">Activities <span style="font-weight:400">(from WFP)</span></label><select id="act"></select></div>
-  <div class="c12"><label for="progShow">Program <span style="font-weight:400">(from WFP, shown automatically)</span></label><input id="progShow" readonly tabindex="-1" placeholder="Shown when you pick the AIP Code / Activity"></div>
-  <div class="c12" id="bxSwWrap" style="font-size:13px"><a href="#" id="bxSw"></a></div>
-  <div class="c12" id="objBlocks"></div>
-  <div class="c12 grid hidden" id="oneItem" style="padding:0">
-  <div class="c6"><label for="desc">Description</label><input id="desc" autocomplete="off" placeholder="Type to search the Items list…"><datalist id="descList"></datalist><small id="descHint" class="xa xdh"></small></div>
-  <div class="c6"><label for="obj">Object of Expenditure <a href="#" id="objEdit" style="font-size:12px;font-weight:400">Edit list</a></label><input id="obj" list="objList" autocomplete="off" placeholder="Type to search or select…"><datalist id="objList"></datalist></div>
-  <div class="c3"><label for="acct">Account Code</label><input id="acct" readonly></div>
-  <div class="c3"><label for="stock">Stock No.</label><input id="stock" readonly placeholder="auto"><datalist id="stockList"></datalist></div>
-  <div class="c3"><label for="unit">Unit</label><input id="unit" readonly placeholder="auto">
-   <datalist id="units"><option>pc</option><option>box</option><option>ream</option><option>set</option><option>pack</option><option>bottle</option><option>roll</option><option>unit</option><option>lot</option></datalist></div>
-  <div class="c3"><label for="price">Unit Price</label><input id="price" type="number" min="0" step="0.01" readonly placeholder="auto"><datalist id="priceList"></datalist></div>
-  <div class="c6"><label for="mode">Mode of Procurement</label>
-   <input id="mode" list="modeList" autocomplete="off" placeholder="Procurement or Non-Procurement"><datalist id="modeList"><option value="Procurement"><option value="Non-Procurement"></datalist></div>
-  <div class="c12"><label for="objrem">Remarks for this Object of Expenditure <span style="font-weight:400">(what this budget is intended for – shown in Office Budget and Budget Monitoring)</span></label><input id="objrem" autocomplete="off" placeholder="e.g. Fuel for official travel during the Arawatan Festival"></div>
-  <div class="c12">
-   <fieldset>
-    <legend>Quantity and amount per quarter</legend>
-    <div class="qgrid">
-     <span class="h">Quarter</span><span class="h">Quantity</span><span class="h">Amount (quantity × unit price)</span>
-     <span class="q">1st Quarter</span><input id="q1" type="number" min="0" step="any" aria-label="1st Quarter quantity"><input id="a1" readonly aria-label="1st Quarter amount">
-     <span class="q">2nd Quarter</span><input id="q2" type="number" min="0" step="any" aria-label="2nd Quarter quantity"><input id="a2" readonly aria-label="2nd Quarter amount">
-     <span class="q">3rd Quarter</span><input id="q3" type="number" min="0" step="any" aria-label="3rd Quarter quantity"><input id="a3" readonly aria-label="3rd Quarter amount">
-     <span class="q">4th Quarter</span><input id="q4" type="number" min="0" step="any" aria-label="4th Quarter quantity"><input id="a4" readonly aria-label="4th Quarter amount">
-    </div>
-   </fieldset>
-  </div>
-  <div class="c4"><label for="tq">Total Quantity (1st to 4th Quarter)</label><input id="tq" readonly></div>
-  <div class="c4"><label for="eb">Estimated Budget</label><input id="eb" readonly></div>
-  </div>
- </div>
- <div class="info" id="objTot" style="font-weight:600"></div>
- <div class="info" id="wfpMsg" style="font-weight:600"></div>
- <div class="err" id="err" role="alert"></div>
- <div class="btns">
-  <button class="p" id="btnSave">Add item</button>
-  <button id="btnCancel" class="hidden">Cancel edit</button>
-  <button id="btnClear">Clear form</button>
- </div>
- </div>
-</section>
-
-<section class="card noprint" id="obDash"></section>
-
-<section class="card">
- <div class="bar noprint">
-  <h2 style="margin:0">Office Budget report</h2>
-  <div class="btns" style="margin:0">
-   <button class="p" id="obTpl">Download template</button>
-   <button class="p" id="obImp">Import from Excel</button>
-   <input type="file" id="obFile" accept=".xlsx,.xls,.csv" style="display:none">
-   <button class="p" id="obExp">Export items (Excel)</button>
-   <button class="p" id="obXlsx">Save to Excel</button>
-   <button class="p" id="obPrint">Print report</button>
-   <button class="d" id="btnAll">Delete all (this year)</button>
-  </div>
- </div>
- <div class="rhead"><h2 id="obTitle"></h2><div class="m"><span id="obOffice"></span><span id="obYear"></span></div></div>
- <div class="wrap">
- <table class="ob">
-  <thead>
-   <tr>
-    <th rowspan="2">Program</th><th rowspan="2">AIP Code</th><th rowspan="2">Activities</th><th rowspan="2">Description</th><th rowspan="2">Object of Expenditure</th><th rowspan="2">Account Code</th><th rowspan="2">Stock No.</th><th rowspan="2">Unit</th>
-    <th rowspan="2">Unit Price</th><th rowspan="2">Total Qty</th><th rowspan="2">Estimated Budget</th><th rowspan="2">Mode of Procurement</th>
-    <th colspan="2">1st Quarter</th><th colspan="2">2nd Quarter</th><th colspan="2">3rd Quarter</th><th colspan="2">4th Quarter</th><th rowspan="2">Remarks</th><th rowspan="2" class="act">Actions</th>
-   </tr>
-   <tr><th>Quantity</th><th>Amount</th><th>Quantity</th><th>Amount</th><th>Quantity</th><th>Amount</th><th>Quantity</th><th>Amount</th></tr>
-  </thead>
-  <tbody id="obBody"></tbody><tfoot id="obFoot"></tfoot>
- </table>
- </div>
- <div class="sign"><div class="sBy"></div><div class="sApp"></div></div>
-</section>
-</div>
-
-<!-- ============ BUDGET MONITORING ============ -->
-<div id="tabBM" class="hidden">
-<section class="card entry">
- <div class="bar" style="margin-bottom:6px"><h2 style="margin:0">Record a release or augmentation</h2><button type="button" id="txToggle">Hide form</button></div>
- <div id="txBody">
- <div class="grid">
-  <div class="c3"><label for="tType">Transaction</label><select id="tType"><option value="rel">Release</option><option value="aug">Augmentation (move budget)</option><option value="can">Cancelled (not deducted)</option></select></div>
-  <div class="c3"><label for="fAip" id="lFaip">AIP Code</label><select id="fAip"></select></div>
-  <div class="c9"><label for="fAct" id="lFa">Activities</label><select id="fAct"></select></div>
-  <div class="c9"><label for="fObj" id="lFo">Object of Expenditure</label><select id="fObj"></select></div>
-  <div class="c3"><label for="fAcct" id="lFc">Account Code</label><input id="fAcct" readonly></div>
-  <div class="c9"><label for="tFrom" id="lFrom">Item (budget line)</label><select id="tFrom"></select></div>
-  <div class="c3"><label for="tFq" id="lFq">Quarter of release</label><select id="tFq"><option value="0">1st Quarter</option><option value="1">2nd Quarter</option><option value="2">3rd Quarter</option><option value="3">4th Quarter</option></select></div>
-  <div class="c12 hidden" id="txMulti"></div>
-  <div class="c3 augonly hidden"><label for="tAip">Augmented to – AIP Code</label><select id="tAip"></select></div>
-  <div class="c9 augonly hidden"><label for="tAct">Augmented to – Activities</label><select id="tAct"></select></div>
-  <div class="c9 augonly hidden"><label for="tObj">Augmented to – Object of Expenditure</label><select id="tObj"></select></div>
-  <div class="c3 augonly hidden"><label for="tAcct">Augmented to – Account Code</label><input id="tAcct" readonly></div>
-  <div class="c9 augonly hidden"><label for="tTo">Augmented to – Item (budget line)</label><select id="tTo"></select></div>
-  <div class="c3 augonly hidden"><label for="tTq">Augmented to quarter</label><select id="tTq"><option value="0">1st Quarter</option><option value="1">2nd Quarter</option><option value="2">3rd Quarter</option><option value="3">4th Quarter</option></select></div>
-  <div class="c3"><label for="tQty">Quantity</label><input id="tQty" type="number" min="0" step="any"></div>
-  <div class="c3"><label for="tAmt">Amount (computed)</label><input id="tAmt" readonly placeholder="Quantity × unit price"></div>
-  <div class="c3"><label for="tDate">Date</label><input id="tDate" type="date"></div>
-  <div class="c3"><label for="tNote">Remarks</label><input id="tNote"></div>
- </div>
- <div class="info" id="tInfo"></div>
- <div class="info" id="tObjTot" style="font-weight:600"></div>
- 
- <div class="info" id="tOk" role="status" style="color:#0a7a3b;font-weight:600"></div>
- <div class="err" id="terr" role="alert"></div>
- <div class="btns"><button class="p" id="btnTx">Add transaction</button><button id="btnTxCancel" class="hidden">Cancel edit</button></div>
- </div>
-</section>
-
-<section class="card noprint" id="bmDash"></section>
-
-<section class="card">
- <div class="bar noprint">
-  <h2 style="margin:0">Budget Monitoring report</h2>
-  <div class="btns" style="margin:0">
-   <button class="p" id="bmXlsx">Save to Excel</button>
-   <button class="p" id="bmPrint">Print report</button>
-  </div>
- </div>
- <div class="fbar noprint" style="margin-bottom:10px"><div style="flex:0 1 300px"><label>Show / hide fields in this report</label><div class="ms" id="bmCols"></div></div><button type="button" id="bmColsAll">Show all fields</button></div>
- <div class="rhead"><h2 id="bmTitle"></h2><div class="m"><span id="bmOffice"></span><span id="bmYear"></span></div></div>
- <div class="wrap">
- <table class="bm"><thead id="bmHead"></thead><tbody id="bmBody"></tbody><tfoot id="bmFoot"></tfoot></table>
- </div>
- <div class="sign"><div class="sBy"></div><div class="sApp"></div></div>
-</section>
-<section class="card" id="lgSec">
- <h2 style="margin:0 0 8px">Transactions</h2>
- <div class="fbar noprint" id="lgFilt" style="margin-bottom:10px"><div><label>Transaction</label><div class="ms" data-lf="type"></div></div><div><label>Remarks</label><div class="ms" data-lf="rem"></div></div><button data-lclr="1">Clear filters</button></div>
- <div class="wrap">
- <table class="lg">
-  <thead><tr><th>Date</th><th>Type</th><th>From (budget line and quarter)</th><th>Augmented to (budget line and quarter)</th><th>Quantity</th><th>Amount</th><th>Remarks</th><th class="act">Action</th></tr></thead>
-  <tbody id="lgBody"></tbody>
- </table>
- </div>
-</section>
-</div>
-<div id="tabWF" class="hidden">
-<section class="card noprint"><div class="bar" style="margin-bottom:0"><h2 id="alTitle" style="margin:0">Add WFP entry</h2><button id="alHide" type="button">Hide</button></div><div id="alBody">
-<p class="fsum" style="margin-top:0">Enter the AIP Code and Activity once, then add each Object of Expenditure with its 1st to 4th quarter budget. This is the lump-sum Work Financial Plan for the selected year (no quantity or unit price). The items you encode in Office Budget are checked against it.</p>
-<div class="fbar"><div><label for="alPcode">Program Code</label><input id="alPcode" list="alPcodeList" autocomplete="off" placeholder="e.g. 1000-001"><datalist id="alPcodeList"></datalist></div><div style="flex:3 1 320px"><label for="alProg">Program</label><input id="alProg" list="alProgList" autocomplete="off" placeholder="Program the activity belongs to"><datalist id="alProgList"></datalist></div></div>
-<div class="fbar" style="margin-top:10px"><div><label for="alAip">AIP Code</label><input id="alAip" list="alAipList" autocomplete="off" placeholder="e.g. 1000-001-1-001"><datalist id="alAipList"></datalist></div><div style="flex:3 1 320px"><label for="alAct">Activities</label><input id="alAct" list="alActList" autocomplete="off"><datalist id="alActList"></datalist></div></div>
-<div class="fbar" style="margin-top:10px"><div style="flex:3 1 320px"><label for="alObj">Object of Expenditure <a href="#" id="alObjEdit" style="font-size:12px;font-weight:400">Add / edit list</a></label><input id="alObj" list="objList" autocomplete="off" placeholder="Type to search or select, then it is added below…"></div><div style="flex:0 0 auto"><button type="button" id="alObjAdd">+ Add object of expenditure</button></div></div>
-<div id="wxBlocks" style="margin-top:12px"></div>
-<div class="info" id="wxSum"></div>
-<div class="btns"><button class="p" id="alSave">Add WFP entries</button><button id="alCancel" class="hidden">Cancel</button><button id="alReset" type="button" title="Empty the form and start the suggestion lists fresh">Clear entry</button><a href="#" id="alSugBack" class="hidden" style="align-self:center;font-size:13px">Show past suggestions again</a></div><div class="err" id="alErr"></div></div></section>
-<section class="card noprint" id="wfDash"></section>
-<section class="card"><div class="bar noprint" style="margin-bottom:8px"><h2 style="margin:0">Work Financial Plan entries</h2><button class="p" id="wfPrint">Print report</button></div>
-<div class="rhead"><h2 id="wfTitle"></h2><div class="m"><span id="wfOffice"></span><span id="wfYear"></span></div></div>
-<div class="fbar noprint" id="wfFilt"><div><label>Program</label><div class="ms" data-wf="prog"></div></div><div><label>AIP Code</label><div class="ms" data-wf="aip"></div></div><div><label>Activities</label><div class="ms" data-wf="act"></div></div><div><label>Object of Expenditure</label><div class="ms" data-wf="obj"></div></div><div><label>Quarter</label><div class="ms" data-wf="q"></div></div><button data-wclr="1">Clear filters</button></div>
-<div class="fsum" id="wfSum"></div><div class="wrap" style="overflow-x:auto"><table class="dt" id="wfTbl"></table></div>
-<div class="sign"><div class="sBy"></div><div class="sApp"></div></div></section>
-</div>
-<div id="tabAN" class="hidden">
-<section class="card noprint"><div class="bar" style="margin-bottom:0"><h2 id="anTitle" style="margin:0">Add Office Annual Budget</h2><button id="anHide" type="button">Hide</button></div>
-<div id="anBody"><p class="fsum">Record the yearly Tourism Budget, the Arawatan Festival budget, and the Arawatan Festival theme.</p>
-<div class="fbar"><div><label for="anYear">Year</label><input id="anYear" type="number" min="2000" max="2100"></div>
-<div><label for="anTour">Tourism Budget</label><input id="anTour" type="number" min="0" step="0.01"></div>
-<div><label for="anArw">Arawatan Budget</label><input id="anArw" type="number" min="0" step="0.01"></div>
-<div><label for="anTot">Total</label><input id="anTot" readonly></div>
-<div style="flex:3 1 320px"><label for="anTheme">Arawatan Festival Theme</label><input id="anTheme" autocomplete="off"></div></div>
-<div class="btns"><button class="p" id="anSave" type="button">Add record</button><button id="anCancel" type="button" class="hidden">Cancel</button></div><div class="err" id="anErr"></div></div></section>
-<section class="card"><div class="bar noprint"><h2 style="margin:0">Office Annual Budget records</h2><button class="p" id="anPrint" type="button">Print report</button></div>
-<div class="rhead"><h2>Office Annual Budget</h2></div>
-<div class="wrap"><table class="dt" id="anTbl"></table></div></section>
-</div>
-<div id="tabNT" class="hidden">
-<section class="card entry noprint"><div class="bar" style="margin-bottom:0"><h2 id="ntTitle" style="margin:0">Add note</h2></div>
-<p class="fsum">Reminders of what must be done in the budget of a year – for example, a borrowed amount that will be paid from the 2027 budget.</p>
-<div class="fbar"><div><label for="ntYear">Budget year this note is for</label><input id="ntYear" type="number" min="2000" max="2100"></div>
-<div style="flex:3 1 280px"><label for="ntHead">Title</label><input id="ntHead" autocomplete="off" placeholder="e.g. Pay the borrowed amount"></div>
-<div><label for="ntAmt">Amount <span style="font-weight:400">(optional)</span></label><input id="ntAmt" type="number" min="0" step="0.01"></div>
-<div><label for="ntStat">Status</label><select id="ntStat"><option>Pending</option><option>Done</option></select></div></div>
-<div style="margin-top:8px"><label for="ntText">Note</label><textarea id="ntText" rows="3" style="width:100%" placeholder="What should be done in the budget of that year? e.g. Borrowed from ___ for ___; to be paid from the Office budget of 2027."></textarea></div>
-<div class="btns"><button class="p" id="ntSave" type="button">Add note</button><button id="ntCancel" type="button" class="hidden">Cancel</button></div><div class="err" id="ntErr"></div></section>
-<section class="card"><div class="bar noprint"><h2 style="margin:0">Notes</h2><button class="p" id="ntPrint" type="button">Print notes</button></div>
-<div class="rhead"><h2>Budget Notes</h2></div>
-<div class="fbar noprint"><div style="flex:2 1 240px"><label for="ntQ">Search notes</label><input id="ntQ" autocomplete="off" placeholder="Search title, note, amount or edit reasons…"></div><div><label for="ntFy">Budget year</label><select id="ntFy"><option value="all">All years</option></select></div><div><label for="ntFs">Status</label><select id="ntFs"><option value="all">All</option><option>Pending</option><option>Done</option></select></div></div>
-<div class="fsum" id="ntSum"></div>
-<div class="wrap"><table class="dt" id="ntTbl"></table></div></section>
-</div>
-<div id="tabAL" class="hidden">
-
-<section class="card" id="alDash"></section>
-</div>
-</main>
-</div>
-<dialog id="objDlg"></dialog>
-<dialog id="itBulkDlg"></dialog>
-
-
-
-<script src="js/config.js?v=r9"></script>
-<script src="js/auth.js?v=r9"></script>
-<!-- js/app.js is loaded by auth.js after a successful sign-in -->
+  <div id="root"></div>
+  <!-- All application code (settings, logic and screens) lives in app.js.
+       It is JSX, so it is compiled in the browser by Babel (loaded above). -->
+  <script type="text/babel" data-presets="react" src="app.js?v=20261201d"></script>
 </body>
 </html>
