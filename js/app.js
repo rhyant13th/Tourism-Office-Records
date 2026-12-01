@@ -843,13 +843,13 @@ $("lgFilt").addEventListener("click",function(e){var mc=msClear(e);if(mc){TF[mc.
 function txShow(on,np){$("txBody").classList.toggle("hidden",!on);$("txToggle").textContent=on?"Hide form":"Show form";if(!np)try{localStorage.setItem("wfp_tx_hidden",on?"0":"1")}catch(e){}}
 $("txToggle").onclick=function(){txShow($("txBody").classList.contains("hidden"))};
 try{if(localStorage.getItem("wfp_tx_hidden")==="1")txShow(false,1)}catch(e){}
-function txReset(){txEdit=null;$("btnTx").textContent="Add transaction";$("btnTxCancel").classList.add("hidden");$("tQty").value="";$("tAmt").value="";$("tNote").value="";$("terr").textContent=""}
+function txReset(){txEdit=null;$("btnTx").textContent="Add transaction";$("btnTxCancel").classList.add("hidden");$("tQty").value="";$("tAmt").value="";$("tNote").value="";$("terr").textContent="";renderMulti()}
 function txLoad(x){txShow(true,1);
  var s=byId(x.from),d=byId(x.to);if(!s)return;
  $("tType").value=isCan(x)?"can":x.type;typeUi();
  setSide("f",s);if(d)setSide("t",d);
  $("tFq").value=x.fq;$("tTq").value=x.tq||0;$("tQty").value=x.qty||Math.round(x.amt/s.price*10000)/10000;$("tDate").value=x.date||"";$("tNote").value=x.note||"";
- txEdit=x.id;$("btnTx").textContent="Save changes";$("btnTxCancel").classList.remove("hidden");$("terr").textContent="";info();
+ txEdit=x.id;$("btnTx").textContent="Save changes";$("btnTxCancel").classList.remove("hidden");$("terr").textContent="";renderMulti();info();
  $("btnTx").scrollIntoView({behavior:"smooth",block:"center"});
 }
 $("lgBody").addEventListener("click",function(e){var b=e.target.closest("button");if(b&&b.dataset.e){var x=txs.filter(function(t){return t.id===b.dataset.e})[0];if(x)txLoad(x)}if(b&&b.dataset.h){var y=txs.filter(function(t){return t.id===b.dataset.h})[0];if(y)showHist(y,(isCan(y)?"Cancelled":(y.type==="rel"?"Release":"Augmentation"))+" \u2013 "+(y.date||"")+" \u2013 "+lineLabel(byId(y.from)))}});
@@ -871,7 +871,7 @@ function fillTx(){
   if(!aip&&act){var m=uniq(P.filter(function(x){return x.act===act}).map(function(x){return x.aip}));if(m.length===1)aip=m[0]}
   if(aip&&!act&&acts.length===1)act=acts[0];
   AP.innerHTML=opts(aips,aip,"Select AIP code\u2026");
-  A.innerHTML=opts(acts,act,"Select activity\u2026");
+  A.innerHTML=actSel(P,acts,act,aip);
   var inL=function(i){return i.act===act&&(!aip||i.aip===aip)};
   var objs=uniq(yi().filter(inL).map(function(i){return i.obj})).sort(byObj);if(objs.indexOf(obj)<0)obj="";
   O.innerHTML=opts(objs,obj,"Select object of expenditure\u2026");$(p+"Acct").value=obj?codeOf(obj):"";
@@ -879,7 +879,12 @@ function fillTx(){
   L.innerHTML=lines.length?lines.map(function(i){return'<option value="'+i.id+'">'+esc(i.aip+" \u2013 "+i.desc+" (\u20b1"+money(i.price)+")")+'</option>'}).join(""):'<option value="">'+((act&&obj)?"No itemized budget line yet \u2013 add it in Office Budget first":"Select the AIP code, activity and object first")+'</option>';
   if(prev&&lines.some(function(i){return i.id===prev}))L.value=prev;
  });
- info();
+ renderMulti();info();
+}
+function actSel(P,acts,sel,aip){
+ var h='<option value="">Select activity\u2026</option>';
+ acts.forEach(function(a){var t=a;if(!aip){var m=uniq(P.filter(function(x){return x.act===a}).map(function(x){return x.aip}));if(m.length)t=a+" ("+m.join(", ")+")"}h+='<option value="'+esc(a)+'"'+(a===sel?" selected":"")+'>'+esc(t)+'</option>'});
+ return h;
 }
 function setSide(p,it){
  var L=$(p==="f"?"tFrom":"tTo");
@@ -900,16 +905,48 @@ function info(){
  $("tObjTot").innerHTML=(l1?"<div>"+esc(l1)+"</div>":"")+(l2?"<div>"+esc(l2)+"</div>":"");
 }
 
-function txAmt(){var it=byId($("tFrom").value),q=parseFloat($("tQty").value)||0;$("tAmt").value=(it&&q>0)?money(Math.round(q*it.price*100)/100):""}
+function txAmt(){if(multiOn()){$("tInfo").textContent="";return}var it=byId($("tFrom").value),q=parseFloat($("tQty").value)||0;$("tAmt").value=(it&&q>0)?money(Math.round(q*it.price*100)/100):""}
 $("tQty").addEventListener("input",info);
+var TXQ={};
+function multiOn(){return !txEdit&&$("tType").value!=="aug"}
+function txOk(m){var o=$("tOk");o.textContent="\u2714 "+m;clearTimeout(txOk._t);txOk._t=setTimeout(function(){o.textContent=""},9000)}
+function multiLines(){var aip=$("fAip").value,act=$("fAct").value,obj=$("fObj").value;if(!act||!obj)return[];return yi().filter(function(i){return i.act===act&&(!aip||i.aip===aip)&&i.obj===obj})}
+function multiTot(){var t=0,n=0;[].forEach.call($("txMulti").querySelectorAll("input[data-id]"),function(i){var it=byId(i.dataset.id),q=parseFloat(i.value)||0;var c=i.closest("tr").querySelector(".am");var a=(it&&q>0)?Math.round(q*it.price*100)/100:0;c.textContent=a?money(a):"";if(a>0){t+=a;n++}});var f=$("txMulti").querySelector("tfoot td.tt");if(f)f.textContent=n?n+" item"+(n>1?"s":"")+" \u2013 \u20b1"+money(t):""}
+function renderMulti(){
+ var box=$("txMulti"),on=multiOn();
+ [$("tFrom"),$("tQty"),$("tAmt")].forEach(function(el){el.parentNode.classList.toggle("hidden",on)});
+ if(!on){box.classList.add("hidden");box.innerHTML="";return}
+ box.classList.remove("hidden");
+ var lines=multiLines(),fq=+$("tFq").value;
+ if(!$("fAct").value||!$("fObj").value){box.innerHTML='<div class="fsum">Select the activity and the object of expenditure \u2013 every item under it will be listed here so you can enter all quantities at once.</div>';return}
+ if(!lines.length){box.innerHTML='<div class="fsum">No itemized budget line yet \u2013 add it in Office Budget first.</div>';return}
+ box.innerHTML='<div class="fsum" style="margin-bottom:6px">All items under <b>'+esc($("fObj").value)+'</b> \u2013 enter the quantity for each item you are releasing in the '+Q[fq]+' Quarter (leave blank to skip).</div><div class="wrap" style="overflow-x:auto"><table><thead><tr><th>AIP Code</th><th>Item (budget line)</th><th>Unit</th><th class="n">Unit price</th><th class="n">Available ('+Q[fq]+' Qtr)</th><th class="n">Quantity</th><th class="n">Amount</th></tr></thead><tbody>'+
+ lines.map(function(i){var b=lineCalc(i).bal[fq],dis=b<=0.005;return'<tr><td>'+esc(i.aip)+'</td><td>'+esc(i.desc)+'</td><td>'+esc(i.unit||"")+'</td><td class="n">'+money(i.price)+'</td><td class="n">'+money(b)+' ('+(Math.floor(b/i.price*100)/100)+')</td><td class="n"><input type="number" min="0" step="any" data-id="'+i.id+'" value="'+(TXQ[i.id]||"")+'"'+(dis?' disabled title="No balance in this quarter"':'')+'></td><td class="n am"></td></tr>'}).join("")+
+ '</tbody><tfoot><tr><td colspan="6">Total of this release</td><td class="n tt"></td></tr></tfoot></table></div>';
+ multiTot();
+}
+$("txMulti").addEventListener("input",function(e){var i=e.target.closest("input[data-id]");if(!i)return;TXQ[i.dataset.id]=i.value;multiTot()});
+$("txBody").addEventListener("input",function(){$("tOk").textContent=""});
+$("txBody").addEventListener("change",function(){$("tOk").textContent=""});
+function saveMulti(){
+ var e=$("terr"),type=$("tType").value,fq=+$("tFq").value,tq=+$("tTq").value,rows=[],bad=[];
+ [].forEach.call($("txMulti").querySelectorAll("input[data-id]"),function(i){var q=parseFloat(i.value)||0;if(q<=0)return;var it=byId(i.dataset.id);if(!it)return;var amt=Math.round(q*it.price*100)/100,av=lineCalc(it).bal[fq];if(type!=="can"&&amt>av+0.005)bad.push(it.desc+" (\u20b1"+money(amt)+" is more than \u20b1"+money(av)+")");rows.push({it:it,q:q,amt:amt})});
+ if(!rows.length){e.textContent=$("fObj").value?"Enter a quantity for at least one item.":"Select the Activity and Object of Expenditure, then enter the quantities.";return}
+ if(bad.length){e.textContent="More than the "+Q[fq]+" Quarter balance: "+bad.join("; ");return}
+ var d=$("tDate").value,note=$("tNote").value.trim(),tot=0;
+ rows.forEach(function(r){tot+=r.amt;txs.push({id:uid(),type:type,from:r.it.id,fq:fq,to:"",tq:tq,qty:r.q,amt:r.amt,date:d,note:note,v:2,created:nowIso()})});
+ save(TXK,txs);TXQ={};txReset();renderAll();info();
+ txOk((type==="can"?"Cancelled transaction":"Release")+" recorded: "+rows.length+" item"+(rows.length>1?"s":"")+", total \u20b1"+money(tot)+".");
+}
 function typeUi(){
  var aug=$("tType").value==="aug";
  [].forEach.call(document.querySelectorAll(".augonly"),function(el){el.classList.toggle("hidden",!aug)});
  var pre=aug?"Augmented from – ":"";$("lFaip").textContent=pre+"AIP Code";$("lFa").textContent=pre+"Activities";$("lFo").textContent=pre+"Object of Expenditure";$("lFc").textContent=pre+"Account Code";$("lFrom").textContent=pre+"Item (budget line)";$("lFq").textContent=aug?"Augmented from quarter":($("tType").value==="can"?"Quarter":"Quarter of release");
 }
-$("tType").onchange=function(){typeUi();info()};$("tFrom").onchange=info;$("tFq").onchange=info;
+$("tType").onchange=function(){typeUi();renderMulti();info()};$("tFrom").onchange=info;$("tFq").onchange=function(){renderMulti();info()};
 $("tDate").value=new Date().toISOString().slice(0,10);
 $("btnTx").onclick=function(){
+ if(multiOn()){saveMulti();return}
  var type=$("tType").value,from=$("tFrom").value,fq=+$("tFq").value,to=$("tTo").value,tq=+$("tTq").value,qty=parseFloat($("tQty").value)||0,e=$("terr"),src=byId(from),amt=src?Math.round(qty*src.price*100)/100:0;
  if(!src){e.textContent="Select the Activity, Object of Expenditure and the item.";return}
  if(!(amt>0)){e.textContent="Enter a quantity greater than zero.";return}
@@ -921,7 +958,7 @@ $("btnTx").onclick=function(){
  }
  var rec={id:txEdit||uid(),type:type,from:from,fq:fq,to:type==="aug"?to:"",tq:tq,qty:qty,amt:amt,date:$("tDate").value,note:$("tNote").value.trim(),v:2};
  if(txEdit){var _o=txs.filter(function(t){return t.id===txEdit})[0]||{},_w=askWhy("transaction");if(_w===null)return;rec.created=_o.created;rec.hist=(_o.hist||[]).slice();rec.edited=_o.edited;histAdd(rec,_w);txs=txs.map(function(t){return t.id===txEdit?rec:t})}else{rec.created=nowIso();txs.push(rec)}
- save(TXK,txs);txReset();renderAll();info();
+ var _ed=!!txEdit;save(TXK,txs);txReset();renderAll();info();txOk(_ed?"Transaction updated.":"Transaction recorded.");
 };
 
 /* ---------- report details ---------- */
