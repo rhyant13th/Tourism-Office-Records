@@ -1785,3 +1785,22 @@ window.print=function(){
     }
   });
 })();
+
+/* ---------- 4) Sticky table headers: offset 2nd header row under the 1st ---------- */
+(function () {
+  var t = null;
+  function fix() {
+    document.querySelectorAll(".wrap thead").forEach(function (h) {
+      var top = 0;
+      for (var i = 0; i < h.rows.length; i++) {
+        var r = h.rows[i];
+        for (var j = 0; j < r.cells.length; j++) r.cells[j].style.top = top + "px";
+        top += r.getBoundingClientRect().height;
+      }
+    });
+  }
+  function later() { clearTimeout(t); t = setTimeout(fix, 60); }
+  new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener("resize", later);
+  later();
+})();
